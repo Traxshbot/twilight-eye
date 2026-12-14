@@ -79,6 +79,7 @@ dashboard = ["index.html", "css/*.css", "js/*.js", "vendor/*.js", "assets/*", "a
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra --strict-markers"
 filterwarnings = [
   "ignore::DeprecationWarning",
