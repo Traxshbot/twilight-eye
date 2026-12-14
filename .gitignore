@@ -1,0 +1,45 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets and local data
+.env
+.env.*
+!.env.example
+data/
+*.sqlite
+*.sqlite3
+new_domains.txt
+/operator.gif
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+*.whl
+*.log
+
+# Reports and exports
+*.md.report
+reports/
+graph.json
+graph.graphml
+*.png
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

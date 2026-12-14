@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#EAEAEA" />
+  <meta
+    name="description"
+    content="Twilight Eye — defensive Personal EASM telemetry deck for owned assets, CVE intelligence and patch planning."
+  />
+  <title>Twilight Eye — Telemetry Deck</title>
+
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23EAEAEA'/%3E%3Crect x='6' y='6' width='52' height='52' fill='none' stroke='%232B2B2B' stroke-width='2'/%3E%3Cpath d='M39 14a19 19 0 1 0 9 25A16 16 0 0 1 39 14Z' fill='%23E91E63'/%3E%3Ccircle cx='44' cy='18' r='2' fill='%23141414'/%3E%3C/svg%3E"
+  />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#EAEAEA',
+            panel: '#F3F3F3',
+            card: '#FFFFFF',
+            ink: '#141414',
+            line: '#2B2B2B',
+            grid: '#D4D4D8',
+            magenta: '#E91E63',
+            neon: '#FF2E93',
+            blush: '#F8BBD0'
+          },
+          fontFamily: {
+            mono: ['JetBrains Mono', 'Space Mono', 'ui-monospace', 'monospace'],
+            display: ['Space Mono', 'JetBrains Mono', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js" onerror="this.onerror=null;this.src='/vendor/cytoscape.min.js'"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" onerror="this.onerror=null;this.src='/vendor/lucide.min.js'"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" onerror="this.onerror=null;this.src='/vendor/marked.min.js'"></script>
+
+  <link rel="stylesheet" href="/css/daw-theme.css" />
+  <link rel="modulepreload" href="/js/state.js" />
+  <link rel="modulepreload" href="/js/api.js" />
+</head>
+
+<body class="is-booting">
+  <div id="boot-screen" class="boot-screen" aria-live="polite">
+    <div class="boot-mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="54" height="54">
+        <rect x="2" y="2" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <path d="M39 12a20 20 0 1 0 10 27A17 17 0 0 1 39 12Z" fill="#E91E63" />
+        <circle cx="45" cy="17" r="2.2" fill="#141414" />
+        <path d="M8 52h48" stroke="#E91E63" stroke-width="2" />
+      </svg>
+    </div>
+    <div class="boot-word">TWILIGHT <span>EYE</span></div>
+    <div class="boot-sub">DAW TELEMETRY / DEFENSIVE EASM</div>
+    <div class="boot-line"><span></span></div>
+    <div class="boot-meta"><span>CT</span><span>DNS</span><span>HTTP</span><span>CPE</span><span>NVD</span></div>
+  </div>
+
+  <div id="app-shell" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-glyph" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="28" height="28">
+            <rect x="2" y="2" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d="M39 12a20 20 0 1 0 10 27A17 17 0 0 1 39 12Z" fill="#E91E63" />
+            <circle cx="45" cy="17" r="2.2" fill="#F3F3F3" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-name">TWILIGHT <span>EYE</span></div>
+          <div class="brand-sub">PERSONAL EASM / DEFENSIVE</div>
+        </div>
+      </div>
+
+      <div class="topbar-divider" aria-hidden="true"></div>
+
+      <div class="topbar-scan" aria-label="Active scan">
+        <span class="topbar-label">ACTIVE TARGET</span>
+        <span id="topbar-target" class="topbar-target">NO SCAN</span>
+        <span id="topbar-scan-status" class="status-pill is-idle">IDLE</span>
+      </div>
+
+      <button id="command-trigger" class="command-trigger" type="button" aria-label="Open command palette">
+        <i data-lucide="command" aria-hidden="true"></i>
+        <span class="command-trigger-copy">
+          <span class="command-trigger-kicker">QUICK SEARCH</span>
+          <span class="command-trigger-title">CVE / ASSETS / COMMANDS</span>
+        </span>
+        <kbd class="keycap">CTRL</kbd><kbd class="keycap">K</kbd>
+      </button>
+
+      <div class="topbar-clock" aria-hidden="true">
+        <span class="topbar-label">UTC</span>
+        <span id="topbar-clock" class="mono">--:--:--</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="topbar-chat" class="topbar-chat" type="button" title="AI perimeter chat (Ctrl+I)" aria-label="AI perimeter chat">
+          <i data-lucide="message-square-text" aria-hidden="true"></i><span>AI CHAT</span>
+        </button>
+        <button id="locale-toggle" class="locale-toggle" type="button" aria-label="Язык: русский"><span data-locale-value="ru" class="is-active">RU</span><span class="locale-sep">/</span><span data-locale-value="en">EN</span></button>
+        <a id="topbar-docs" class="icon-button" href="/docs" target="_blank" rel="noreferrer" title="API documentation" aria-label="API documentation">
+          <i data-lucide="book-open" aria-hidden="true"></i>
+        </a>
+        <button id="topbar-vault-toggle" class="icon-button" type="button" title="Toggle vault" aria-label="Toggle vault">
+          <i data-lucide="panel-left" aria-hidden="true"></i>
+        </button>
+        <button id="topbar-refresh" class="icon-button" type="button" title="Refresh workspace" aria-label="Refresh workspace">
+          <i data-lucide="refresh-cw" aria-hidden="true"></i>
+        </button>
+        <div id="health-pill" class="health-pill" title="API and database status">
+          <span id="health-dot" class="health-dot is-pending"></span>
+          <span id="health-text">CONNECTING</span>
+        </div>
+        <button id="topbar-inspector-toggle" class="icon-button" type="button" title="Toggle context inspector" aria-label="Toggle inspector">
+          <i data-lucide="panel-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <div id="app-body" class="app-body">
+      <aside id="vault" class="vault" aria-label="Vault explorer">
+        <div class="vault-head">
+          <div class="vault-heading">
+            <span class="eyebrow">VAULT / 01</span>
+            <h1 class="vault-title">ASSET EXPLORER</h1>
+          </div>
+          <button id="vault-collapse" class="icon-button icon-button-sm" type="button" title="Collapse vault" aria-label="Collapse vault">
+            <i data-lucide="panel-left-close" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="vault-scan-panel">
+          <label class="field-label" for="scan-select">ACTIVE SCAN</label>
+          <div class="scan-select-row">
+            <select id="scan-select" class="select-control mono" aria-label="Select scan">
+              <option value="">SYNCING SCANS…</option>
+            </select>
+            <button id="scan-refresh" class="icon-button icon-button-sm" type="button" title="Reload scans" aria-label="Reload scans">
+              <i data-lucide="refresh-cw" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div id="vault-scan-summary" class="vault-scan-summary">
+            <div class="vault-scan-line">
+              <span id="vault-current-target" class="vault-target">NO SCAN SELECTED</span>
+              <span id="vault-status" class="status-pill is-idle">IDLE</span>
+            </div>
+            <div id="vault-current-meta" class="vault-meta">Choose a scan or start a new passive perimeter run.</div>
+            <div id="vault-risk-line" class="vault-risk-line is-hidden">
+              <span id="vault-risk-dot" class="risk-dot is-none"></span>
+              <span id="vault-risk-text">NO CONFIRMED CVE</span>
+            </div>
+          </div>
+
+          <div id="scan-progress" class="scan-progress is-hidden" aria-live="polite">
+            <div class="scan-progress-head">
+              <span id="scan-stage-label" class="mono">RECON</span>
+              <span id="scan-progress-pct" class="mono">0%</span>
+            </div>
+            <div class="progress-track"><div id="scan-progress-bar" class="progress-fill"></div></div>
+            <div id="scan-stage-list" class="stage-dots" aria-hidden="true"></div>
+          </div>
+
+          <button id="vault-new-scan" class="btn btn-accent btn-block" type="button">
+            <i data-lucide="scan-line" aria-hidden="true"></i>
+            + NEW SCAN
+          </button>
+        </div>
+
+        <div class="vault-divider" aria-hidden="true"></div>
+
+        <div class="vault-filter-wrap">
+          <label class="field-label" for="vault-search">FILTER TREE</label>
+          <div class="vault-filter">
+            <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+            <input id="vault-search" class="text-control vault-search" type="search" placeholder="HOST / IP / CPE / CVE" autocomplete="off" aria-label="Filter vault assets" />
+            <kbd class="keycap">/</kbd>
+          </div>
+        </div>
+
+        <div class="vault-tree-head">
+          <span class="eyebrow">STORAGE / SIGNAL</span>
+          <div class="tree-head-actions">
+            <button id="vault-expand-all" class="micro-button" type="button" title="Expand all">EXPAND</button>
+            <button id="vault-collapse-all" class="micro-button" type="button" title="Collapse all">COLLAPSE</button>
+          </div>
+        </div>
+
+        <div id="asset-tree" class="vault-tree" role="tree" aria-label="Asset hierarchy">
+          <div class="vault-empty">
+            <div class="vault-empty-glyph" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <p>NO ACTIVE VECTOR</p>
+            <span>Start a passive scan to construct the domain → IP → CPE → CVE matrix.</span>
+          </div>
+        </div>
+
+        <div class="vault-footer">
+          <div id="vault-counts" class="vault-counts">
+            <span><b>0</b> HOSTS</span>
+            <span><b>0</b> SERVICES</span>
+            <span><b>0</b> CVE</span>
+          </div>
+          <div class="vault-footer-line">
+            <span class="defensive-dot"></span>
+            <span>DEFENSIVE PERIMETER / PASSIVE ONLY</span>
+          </div>
+        </div>
+      </aside>
+
+      <main id="workspace" class="workspace" aria-label="Workspace">
+        <div id="workspace-tabbar" class="workspace-tabbar">
+          <div id="workspace-tabs" class="workspace-tabs" role="tablist" aria-label="Workspace tabs">
+            <button class="workspace-tab is-active" type="button" data-tab-id="telemetry" data-view="telemetry" role="tab" aria-selected="true">
+              <span class="tab-index">01</span><i data-lucide="audio-waveform" aria-hidden="true"></i><span class="tab-label">TELEMETRY_DECK</span>
+            </button>
+            <button class="workspace-tab" type="button" data-tab-id="graph" data-view="graph" role="tab" aria-selected="false" title="Modular asset patch-bay" aria-label="Asset Vector — modular patch-bay">
+              <span class="tab-index">02</span><i data-lucide="share-2" aria-hidden="true"></i><span class="tab-label">ASSET_VECTOR</span>
+            </button>
+            <button class="workspace-tab" type="button" data-tab-id="cve" data-view="cve" role="tab" aria-selected="false">
+              <span class="tab-index">03</span><i data-lucide="shield-alert" aria-hidden="true"></i><span class="tab-label">CVE_GLOBAL</span>
+            </button>
+            <button class="workspace-tab" type="button" data-tab-id="osint" data-view="osint" role="tab" aria-selected="false" title="OSINT & posture archive">
+              <span class="tab-index">04</span><i data-lucide="archive" aria-hidden="true"></i><span class="tab-label">OSINT_ARCHIVE</span>
+            </button>
+            <button class="workspace-tab" type="button" data-tab-id="diff" data-view="diff" role="tab" aria-selected="false">
+              <span class="tab-index">05</span><i data-lucide="git-compare" aria-hidden="true"></i><span class="tab-label">SCAN_DIFF</span>
+            </button>
+            <button class="workspace-tab" type="button" data-tab-id="ai" data-view="ai" role="tab" aria-selected="false">
+              <span class="tab-index">06</span><i data-lucide="sparkles" aria-hidden="true"></i><span class="tab-label">AI_ORACLE</span>
+            </button>
+          </div>
+          <div class="tabbar-actions">
+            <span id="workspace-live" class="workspace-live"><span class="live-dot"></span> STANDBY</span>
+            <button id="tab-refresh" class="icon-button icon-button-sm" type="button" title="Refresh active tab" aria-label="Refresh active tab">
+              <i data-lucide="refresh-cw" aria-hidden="true"></i>
+            </button>
+            <button id="split-right" class="icon-button icon-button-sm" type="button" title="Split right" aria-label="Split workspace right">
+              <i data-lucide="columns-2" aria-hidden="true"></i>
+            </button>
+            <button id="inspector-toggle" class="icon-button icon-button-sm" type="button" title="Toggle inspector" aria-label="Toggle inspector">
+              <i data-lucide="panel-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="ai-filter-banner" class="ai-filter-banner is-hidden" role="status" aria-live="polite">
+          <span class="ai-filter-banner-copy" id="ai-filter-banner-copy"></span>
+          <button class="ai-filter-banner-reset" id="ai-filter-banner-reset" type="button">RESET ×</button>
+        </div>
+
+        <div id="workspace-body" class="workspace-body">
+          <section id="primary-pane" class="workspace-pane" aria-label="Primary pane">
+            <div id="primary-content" class="workspace-content">
+              <div id="telemetry-deck" class="telemetry-deck">
+                <section id="pulse-widget" class="widget widget-pulse" aria-labelledby="pulse-title">
+                  <header class="widget-head">
+                    <div class="widget-heading">
+                      <span class="widget-index">01</span>
+                      <h2 id="pulse-title" class="widget-title">DOT-MATRIX / PULSE MONITOR</h2>
+                    </div>
+                    <span id="pulse-live" class="live-badge is-idle">STANDBY</span>
+                  </header>
+                  <div class="widget-body pulse-body">
+                    <div class="pulse-matrix-wrap">
+                      <span class="coordinate-label is-top-left">X / 000</span>
+                      <span class="coordinate-label is-top-right">CT-DNS-PROBE</span>
+                      <span class="coordinate-label is-bottom-left">SIGNAL / 0.0</span>
+                      <span class="coordinate-label is-bottom-right">GRID 16×10</span>
+                      <svg id="pulse-matrix" class="pulse-matrix" viewBox="0 0 640 366" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Dot matrix scan pulse">
+                        <defs>
+                          <pattern id="pulse-grid-pattern" width="40" height="36.6" patternUnits="userSpaceOnUse">
+                            <path d="M 40 0 L 0 0 0 36.6" fill="none" stroke="#D4D4D8" stroke-width="0.6" />
+                          </pattern>
+                        </defs>
+                        <rect width="640" height="366" fill="url(#pulse-grid-pattern)" />
+                        <g id="pulse-rings"></g>
+                        <g id="pulse-dots"></g>
+                        <line id="pulse-sweep" class="pulse-sweep" x1="40" y1="0" x2="40" y2="366" />
+                      </svg>
+                      <div class="pulse-readout">
+                        <div class="pulse-readout-cell"><span>RATE</span><b id="pulse-rate">0.0</b><small>rps</small></div>
+                        <div class="pulse-readout-cell"><span>STAGE</span><b id="pulse-stage">IDLE</b></div>
+                        <div class="pulse-readout-cell"><span>ELAPSED</span><b id="pulse-elapsed">00:00</b></div>
+                      </div>
+                    </div>
+                    <div id="pulse-stage-ladder" class="stage-ladder" aria-label="Pipeline stages">
+                      <div class="stage-step" data-stage="recon">
+                        <span class="stage-marker"></span><span class="stage-name">RECON</span><span class="stage-port">CT</span><span class="stage-scale"><i></i></span>
+                      </div>
+                      <div class="stage-step" data-stage="dns">
+                        <span class="stage-marker"></span><span class="stage-name">DNS</span><span class="stage-port">53</span><span class="stage-scale"><i></i></span>
+                      </div>
+                      <div class="stage-step" data-stage="probe">
+                        <span class="stage-marker"></span><span class="stage-name">PROBE</span><span class="stage-port">80/443</span><span class="stage-scale"><i></i></span>
+                      </div>
+                      <div class="stage-step" data-stage="fingerprint">
+                        <span class="stage-marker"></span><span class="stage-name">FINGERPRINT</span><span class="stage-port">CPE</span><span class="stage-scale"><i></i></span>
+                      </div>
+                      <div class="stage-step" data-stage="posture">
+                        <span class="stage-marker"></span><span class="stage-name">POSTURE</span><span class="stage-port">CFG</span><span class="stage-scale"><i></i></span>
+                      </div>
+                      <div class="stage-step" data-stage="intel">
+                        <span class="stage-marker"></span><span class="stage-name">INTEL</span><span class="stage-port">NVD/KEV</span><span class="stage-scale"><i></i></span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section id="operator-hud" class="widget widget-hud" aria-labelledby="hud-title">
+                  <header class="widget-head">
+                    <div class="widget-heading">
+                      <span class="widget-index">HUD</span>
+                      <h2 id="hud-title" class="widget-title">OPERATOR</h2>
+                    </div>
+                    <span id="hud-status" class="live-badge is-idle">STANDBY</span>
+                  </header>
+                  <div class="widget-body hud-body">
+                    <div id="hud-dropzone" class="hud-stage" aria-label="Operator HUD media. Drop a GIF to replace the feed.">
+                      <img
+                        id="operator-gif"
+                        class="hud-media"
+                        src="/assets/operator.gif"
+                        alt="Operator HUD feed"
+                        decoding="async"
+                        onerror="this.classList.add('is-missing');this.closest('.hud-stage').classList.add('is-missing');"
+                        onload="this.classList.remove('is-missing');this.closest('.hud-stage').classList.remove('is-missing');this.closest('.hud-stage').classList.add('has-media');"
+                      />
+                      <div id="operator-fallback" class="hud-fallback" aria-hidden="true">
+                        <svg viewBox="0 0 320 320" class="hud-reticle" role="presentation">
+                          <g class="hud-reticle-rings">
+                            <circle cx="160" cy="160" r="118" fill="none" stroke="currentColor" stroke-width="1" opacity=".38" />
+                            <circle cx="160" cy="160" r="84" fill="none" stroke="currentColor" stroke-width="1" opacity=".55" stroke-dasharray="3 7" />
+                            <circle cx="160" cy="160" r="48" fill="none" stroke="#E91E63" stroke-width="1.5" opacity=".8" />
+                          </g>
+                          <g class="hud-reticle-cross" stroke="currentColor" stroke-width="1" opacity=".7">
+                            <path d="M160 14v56M160 250v56M14 160h56M250 160h56" />
+                            <path d="M42 42l34 34M278 42l-34 34M42 278l34-34M278 278l-34-34" opacity=".55" />
+                          </g>
+                          <path d="M160 92v42l30 18" fill="none" stroke="#E91E63" stroke-width="2" />
+                          <circle cx="160" cy="160" r="4" fill="#141414" />
+                          <circle class="hud-pulse" cx="160" cy="160" r="18" fill="none" stroke="#E91E63" stroke-width="1.5" />
+                        </svg>
+                        <div class="hud-fallback-label">
+                          <span>NO SIGNAL</span>
+                          <strong>DROP GIF / WEBP / PNG</strong>
+                        </div>
+                      </div>
+                      <div class="hud-overlay" aria-hidden="true">
+                        <span class="hud-corner is-tl"></span>
+                        <span class="hud-corner is-tr"></span>
+                        <span class="hud-corner is-bl"></span>
+                        <span class="hud-corner is-br"></span>
+                        <div class="hud-overlay-top">
+                          <span class="rec-indicator"><i></i> REC</span>
+                          <span id="hud-clock">--:--:--</span>
+                        </div>
+                        <div class="hud-overlay-bottom">
+                          <div class="hud-telemetry-cell"><span>UPTIME</span><b id="hud-timer">00:00</b></div>
+                          <div class="hud-telemetry-cell"><span>RATE</span><b id="hud-rate">0.0</b><small>rps</small></div>
+                          <div class="hud-telemetry-cell"><span>STATUS</span><b id="hud-activity">STANDBY</b></div>
+                        </div>
+                      </div>
+                      <div id="hud-drop-copy" class="hud-drop-copy">DROP .GIF / .WEBP / .PNG</div>
+                    </div>
+                    <div class="hud-controls">
+                      <input id="hud-media-input" class="visually-hidden" type="file" accept="image/gif,image/webp,image/png" aria-label="Choose operator HUD media" />
+                      <button id="hud-set-gif" class="micro-button" type="button">[ SET GIF ]</button>
+                      <span id="hud-upload-status" class="hud-upload-status">DEFAULT FEED</span>
+                      <span id="hud-media-meta" class="hud-media-meta">MAX 16 MiB</span>
+                    </div>
+                  </div>
+                </section>
+
+                <section id="tri-widget" class="widget widget-tri" aria-labelledby="tri-title">
+                  <header class="widget-head">
+                    <div class="widget-heading">
+                      <span class="widget-index">TRI</span>
+                      <h2 id="tri-title" class="widget-title">TWILIGHT RISK</h2>
+                    </div>
+                    <span class="widget-tag">ROTARY / 0—10</span>
+                  </header>
+                  <div class="widget-body tri-body">
+                    <div class="tri-dial-wrap">
+                      <svg id="tri-dial" class="tri-dial" viewBox="0 0 320 320" role="img" aria-label="Twilight Risk Index dial">
+                        <defs>
+                          <linearGradient id="tri-arc-gradient" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#F8BBD0" />
+                            <stop offset="55%" stop-color="#FF2E93" />
+                            <stop offset="100%" stop-color="#E91E63" />
+                          </linearGradient>
+                        </defs>
+                        <circle class="tri-dial-outer" cx="160" cy="160" r="142" />
+                        <circle class="tri-dial-lane" cx="160" cy="160" r="96" />
+                        <circle class="tri-dial-lane is-inner" cx="160" cy="160" r="72" />
+                        <circle class="tri-dial-track" cx="160" cy="160" r="118" />
+                        <circle id="tri-arc" class="tri-dial-arc" cx="160" cy="160" r="118" pathLength="100" stroke-dasharray="0 100" />
+                        <g id="tri-ticks" class="tri-ticks"></g>
+                        <g class="tri-crosshair" aria-hidden="true">
+                          <path d="M160 4v18M160 298v18M4 160h18M298 160h18" />
+                          <circle cx="160" cy="160" r="5" />
+                        </g>
+                        <g id="tri-needle" class="tri-needle" transform="rotate(-120 160 160)">
+                          <path d="M160 160L160 56" />
+                          <circle cx="160" cy="160" r="7" />
+                        </g>
+                        <text x="160" y="262" class="tri-scale-label" text-anchor="middle">0</text>
+                        <text x="268" y="172" class="tri-scale-label" text-anchor="middle">5</text>
+                        <text x="160" y="52" class="tri-scale-label" text-anchor="middle">10</text>
+                      </svg>
+                      <div class="tri-center">
+                        <span class="tri-center-label">TRI INDEX</span>
+                        <span id="tri-value" class="tri-value">0.0</span>
+                        <span class="tri-center-scale">/ 10.0</span>
+                      </div>
+                    </div>
+                    <div class="tri-side">
+                      <div id="tri-severity" class="tri-severity is-none">NO SIGNAL</div>
+                      <div id="tri-kev" class="tri-kev">
+                        <span class="kev-pulse" aria-hidden="true"></span>
+                        <span>CISA KEV</span>
+                        <b id="tri-kev-count">0</b>
+                      </div>
+                      <div class="tri-kev">
+                        <span>AVG TRI</span>
+                        <b id="tri-avg">0.0</b>
+                      </div>
+                      <div class="tri-formula">
+                        <span class="field-label">FORMULA</span>
+                        <code>10 × (0.45·CVSS<sub>n</sub> + 0.25·EPSS<sub>n</sub> + 0.30·KEV) × exposure</code>
+                      </div>
+                      <div class="tri-axis">
+                        <span>LOW</span><span>MED</span><span>HIGH</span><span>CRIT</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section id="recon-widget" class="widget widget-recon" aria-labelledby="recon-title">
+                  <header class="widget-head">
+                    <div class="widget-heading">
+                      <span class="widget-index">03</span>
+                      <h2 id="recon-title" class="widget-title">RECON ENGINE / PIANO-ROLL ASSET MATRIX</h2>
+                    </div>
+                    <div class="piano-legend">
+                      <span><i class="legend-block is-tech"></i> CPE / TECH</span>
+                      <span><i class="legend-block is-service"></i> SERVICE</span>
+                      <span><i class="legend-block is-cve"></i> CVE</span>
+                      <span><i class="legend-cursor"></i> PLAYHEAD</span>
+                    </div>
+                  </header>
+                  <div class="widget-body recon-body">
+                    <div class="piano-scroll">
+                      <div id="piano-ports" class="piano-ports" aria-hidden="true"></div>
+                      <div id="piano-roll" class="piano-roll" role="grid" aria-label="Asset and port piano roll">
+                        <div id="piano-empty" class="piano-empty">
+                          <span class="piano-empty-line"></span>
+                          <p>AWAITING RECON TELEMETRY</p>
+                          <span>Subdomains become lanes; ports become keys; CPE blocks become notes.</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="piano-footer">
+                      <span>ROW / HOST</span>
+                      <span>COL / PORT + SERVICE</span>
+                      <span id="piano-meta">0 LANES / 0 BLOCKS</span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="widget micro-widget waveform-widget" aria-labelledby="waveform-title">
+                  <header class="widget-head">
+                    <div class="widget-heading"><span class="widget-index">A</span><h2 id="waveform-title" class="widget-title">WAVEFORM</h2></div>
+                    <span class="widget-tag">DNS / HTTP RTT</span>
+                  </header>
+                  <div class="widget-body micro-body">
+                    <canvas id="waveform-canvas" class="micro-canvas" aria-label="DNS and HTTP response waveform"></canvas>
+                    <div class="micro-readout">
+                      <span>P50 <b id="waveform-p50">—</b></span>
+                      <span>P95 <b id="waveform-p95">—</b></span>
+                      <span>RTT <b id="waveform-rtt">—</b></span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="widget micro-widget scope-widget" aria-labelledby="scope-title">
+                  <header class="widget-head">
+                    <div class="widget-heading"><span class="widget-index">B</span><h2 id="scope-title" class="widget-title">SCOPE</h2></div>
+                    <span class="widget-tag">EPSS DISTRIBUTION</span>
+                  </header>
+                  <div class="widget-body micro-body">
+                    <canvas id="scope-canvas" class="micro-canvas" aria-label="FIRST EPSS probability distribution"></canvas>
+                    <div class="micro-readout">
+                      <span>MAX <b id="scope-max">—</b></span>
+                      <span>&gt;10% <b id="scope-high">0</b></span>
+                      <span>AVG <b id="scope-avg">—</b></span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="widget micro-widget spectrum-widget" aria-labelledby="spectrum-title">
+                  <header class="widget-head">
+                    <div class="widget-heading"><span class="widget-index">C</span><h2 id="spectrum-title" class="widget-title">SPECTRUM</h2></div>
+                    <span class="widget-tag">CVSS SEVERITY</span>
+                  </header>
+                  <div class="widget-body micro-body">
+                    <canvas id="spectrum-canvas" class="micro-canvas" aria-label="Vulnerability severity histogram"></canvas>
+                    <div class="micro-readout">
+                      <span>CRIT <b id="spectrum-critical">0</b></span>
+                      <span>HIGH <b id="spectrum-high">0</b></span>
+                      <span>MED <b id="spectrum-medium">0</b></span>
+                      <span>LOW <b id="spectrum-low">0</b></span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="widget micro-widget vector-widget" aria-labelledby="vector-title">
+                  <header class="widget-head">
+                    <div class="widget-heading"><span class="widget-index">D</span><h2 id="vector-title" class="widget-title">VECTOR</h2></div>
+                    <span class="widget-tag">ASSET GRAPH RADAR</span>
+                  </header>
+                  <div class="widget-body micro-body">
+                    <canvas id="vector-canvas" class="micro-canvas" aria-label="Miniature asset graph radar"></canvas>
+                    <div class="micro-readout">
+                      <span>NODES <b id="vector-nodes">0</b></span>
+                      <span>EDGES <b id="vector-edges">0</b></span>
+                      <span>CVE <b id="vector-cves">0</b></span>
+                    </div>
+                  </div>
+                </section>
+
+                <section id="threat-timeline" class="widget widget-timeline" aria-labelledby="timeline-title">
+                  <header class="widget-head">
+                    <div class="widget-heading">
+                      <span class="widget-index">TRK</span>
+                      <h2 id="timeline-title" class="widget-title">THREAT TIMELINE / RHYTHM-GAME TRACK</h2>
+                    </div>
+                    <div class="timeline-head-metrics">
+                      <span>TRI SCORE <b id="timeline-score">0.0</b></span>
+                      <span>MARKERS <b id="timeline-count">0</b></span>
+                      <span>KEV <b id="timeline-kev">0</b></span>
+                    </div>
+                  </header>
+                  <div class="widget-body timeline-body">
+                    <div class="threat-stage">
+                      <div class="threat-horizon" aria-hidden="true"></div>
+                      <div class="threat-stage-grid" aria-hidden="true">
+                        <span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span>
+                        <span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span>
+                      </div>
+                      <div id="threat-track" class="threat-track" aria-label="Falling CVE markers">
+                        <div class="threat-lane-labels" aria-hidden="true">
+                          <span>TRK-01</span><span>TRK-02</span><span>TRK-03</span><span>TRK-04</span>
+                        </div>
+                        <div id="threat-markers" class="threat-markers"></div>
+                        <div id="threat-playhead" class="threat-playhead" aria-hidden="true"></div>
+                      </div>
+                      <div class="threat-empty" id="threat-empty">
+                        <span>NO MARKERS ON DECK</span>
+                        <small>Confirmed CVEs fall here; TRI controls size and brightness.</small>
+                      </div>
+                    </div>
+                    <div id="threat-key-grid" class="key-grid" role="group" aria-label="Threat timeline filters">
+                      <button class="key-grid-key is-active" type="button" data-timeline-filter="all"><kbd>Q</kbd><span>ALL</span></button>
+                      <button class="key-grid-key" type="button" data-timeline-filter="kev"><kbd>W</kbd><span>KEV</span></button>
+                      <button class="key-grid-key" type="button" data-timeline-filter="crit"><kbd>E</kbd><span>CRIT</span></button>
+                      <button class="key-grid-key" type="button" data-timeline-filter="high"><kbd>R</kbd><span>HIGH</span></button>
+                      <button class="key-grid-key" type="button" data-timeline-filter="med"><kbd>T</kbd><span>MED</span></button>
+                      <button class="key-grid-key" type="button" data-timeline-filter="epss"><kbd>Y</kbd><span>EPSS&gt;10%</span></button>
+                      <button class="key-grid-key" type="button" data-timeline-filter="ai"><kbd>U</kbd><span>AI_CONFIRMED</span></button>
+                      <button class="key-grid-key" type="button" data-timeline-filter="diff"><kbd>I</kbd><span>DIFF</span></button>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </section>
+
+          <section id="split-pane" class="workspace-pane split-pane is-hidden" aria-label="Secondary pane">
+            <div class="split-pane-header">
+              <span id="split-pane-title" class="split-pane-title">SPLIT VIEW</span>
+              <div class="split-pane-actions">
+                <button id="split-swap" class="icon-button icon-button-sm" type="button" title="Swap panes" aria-label="Swap panes">
+                  <i data-lucide="arrow-left-right" aria-hidden="true"></i>
+                </button>
+                <button id="split-close" class="icon-button icon-button-sm" type="button" title="Close split" aria-label="Close split pane">
+                  <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <div id="split-content" class="workspace-content"></div>
+          </section>
+        </div>
+      </main>
+
+      <aside id="inspector" class="inspector" aria-label="Context inspector">
+        <div class="inspector-head">
+          <div class="inspector-heading">
+            <span class="eyebrow">CONTEXT / DOSSIER</span>
+            <h2 class="inspector-title">INSPECTOR</h2>
+          </div>
+          <button id="inspector-collapse" class="icon-button icon-button-sm" type="button" title="Collapse inspector" aria-label="Collapse inspector">
+            <i data-lucide="panel-right-close" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div id="inspector-context" class="inspector-context">
+          <span id="inspector-kind" class="inspector-kind">NOTHING SELECTED</span>
+          <span id="inspector-title" class="inspector-entity">SELECT AN ASSET, CVE OR GRAPH NODE</span>
+        </div>
+
+        <div id="inspector-tabs" class="inspector-tabs" role="tablist" aria-label="Inspector tabs">
+          <button class="inspector-tab is-active" type="button" data-inspector-tab="properties" role="tab" aria-selected="true">PROPERTIES</button>
+          <button class="inspector-tab" type="button" data-inspector-tab="backlinks" role="tab" aria-selected="false">BACKLINKS</button>
+          <button class="inspector-tab" type="button" data-inspector-tab="ai" role="tab" aria-selected="false">AI ORACLE</button>
+          <button class="inspector-tab" type="button" data-inspector-tab="chat" role="tab" aria-selected="false">AI CHAT</button>
+        </div>
+
+        <div id="inspector-content" class="inspector-content">
+          <div class="inspector-empty">
+            <div class="inspector-empty-icon">
+              <span class="reticle-corner is-tl"></span><span class="reticle-corner is-tr"></span>
+              <span class="reticle-corner is-bl"></span><span class="reticle-corner is-br"></span>
+              <i data-lucide="mouse-pointer-2" aria-hidden="true"></i>
+            </div>
+            <h3>CONTEXT FOLLOWS SELECTION</h3>
+            <p>Click a graph node, a piano-roll block or a CVE row. Properties, DNS/TLS facts, TRI decomposition, backlinks and AI triage appear here.</p>
+          </div>
+        </div>
+
+        <div class="inspector-footer">
+          <span id="inspector-selection-type" class="mono">NO SELECTION</span>
+          <button id="inspector-copy" class="micro-button" type="button" title="Copy selection reference">COPY REF</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="statusbar">
+      <div class="statusbar-left">
+        <span id="status-context" class="status-item"><i data-lucide="globe" aria-hidden="true"></i> NO SCAN</span>
+        <span id="status-stage" class="status-item"><i data-lucide="activity" aria-hidden="true"></i> IDLE</span>
+        <span id="status-findings" class="status-item"><i data-lucide="shield-alert" aria-hidden="true"></i> 0 CVE</span>
+      </div>
+      <div class="statusbar-right">
+        <span id="status-selection" class="status-item is-muted">NO SELECTION</span>
+        <span class="status-divider"></span>
+        <a class="status-link" href="/api/health" target="_blank" rel="noreferrer">/API/HEALTH</a>
+        <span class="status-divider"></span>
+        <span id="app-version" class="mono">v1.0.0</span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="new-scan-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="new-scan-title">
+    <div class="modal-panel new-scan-panel">
+      <div class="modal-header">
+        <div class="modal-heading">
+          <span class="modal-kicker"><i data-lucide="scan-line" aria-hidden="true"></i> NEW PERIMETER SCAN</span>
+          <h2 id="new-scan-title">MAP ANOTHER OWNED SURFACE</h2>
+          <p>Only scan domains you own or have written authorization to assess.</p>
+        </div>
+        <button id="new-scan-close" class="icon-button" type="button" data-modal-close="new-scan-modal" aria-label="Close new scan dialog">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <form id="new-scan-form" class="new-scan-form" novalidate>
+        <div class="form-grid">
+          <div class="form-field form-field-wide">
+            <label class="field-label" for="scan-target">TARGET DOMAIN</label>
+            <div class="input-with-prefix">
+              <span class="input-prefix"><i data-lucide="globe" aria-hidden="true"></i></span>
+              <input id="scan-target" class="text-control mono" type="text" name="target" placeholder="example.com" autocomplete="off" spellcheck="false" required />
+            </div>
+            <div id="scan-target-hint" class="field-hint">Certificate Transparency, DNS and non-invasive HTTP/TLS only.</div>
+          </div>
+
+          <div class="form-field">
+            <label class="field-label" for="scan-exposure">EXPOSURE MODEL</label>
+            <select id="scan-exposure" class="select-control" name="exposure">
+              <option value="external">EXTERNAL · ×1.1</option>
+              <option value="internal">INTERNAL · ×0.6</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <span class="field-label">SCAN MODE</span>
+            <div class="segmented" id="scan-mode-segment" role="group" aria-label="Scan depth">
+              <button class="segmented-item is-active" type="button" data-scan-mode="standard">STANDARD</button>
+              <button class="segmented-item" type="button" data-scan-mode="deep">DEEP PORTS</button>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="field-label" for="scan-max-subs">MAX SUBDOMAINS</label>
+            <input id="scan-max-subs" class="text-control mono" type="number" name="max_subdomains" min="1" max="10000" step="1" value="120" />
+            <div class="field-hint">Short and Certificate Transparency names are prioritised.</div>
+          </div>
+        </div>
+
+        <div class="switch-stack">
+          <label class="switch-row" for="scan-deep">
+            <span class="switch-copy">
+              <span class="switch-title"><i data-lucide="layers" aria-hidden="true"></i> DEEP PORT SET</span>
+              <span class="switch-hint">Adds 8000, 8888, 3000, 5000 and 9000 to standard web ports.</span>
+            </span>
+            <span class="switch"><input id="scan-deep" type="checkbox" name="deep" /><span class="switch-track"></span></span>
+          </label>
+
+          <label class="switch-row" for="scan-brute">
+            <span class="switch-copy">
+              <span class="switch-title"><i data-lucide="text-search" aria-hidden="true"></i> DNS WORDLIST</span>
+              <span class="switch-hint">Safe, low-volume DNS-only enumeration of common labels.</span>
+            </span>
+            <span class="switch"><input id="scan-brute" type="checkbox" name="brute" /><span class="switch-track"></span></span>
+          </label>
+
+          <label class="switch-row" for="scan-ai">
+            <span class="switch-copy">
+              <span class="switch-title"><i data-lucide="sparkles" aria-hidden="true"></i> AI TRIAGE AFTER SCAN</span>
+              <span class="switch-hint">Requires the Ollama or OpenAI-compatible endpoint configured in <code>.env</code>.</span>
+            </span>
+            <span class="switch"><input id="scan-ai" type="checkbox" name="use_ai" /><span class="switch-track"></span></span>
+          </label>
+        </div>
+
+        <div class="defensive-note">
+          <i data-lucide="shield-check" aria-hidden="true"></i>
+          <span>Token-bucket rate limiting, private-IP guard, no redirects, no exploit payloads. Defensive use only.</span>
+        </div>
+
+        <div id="scan-error" class="form-error is-hidden" role="alert"></div>
+
+        <div id="scan-live-progress" class="scan-live is-hidden" aria-live="polite">
+          <div class="scan-live-head">
+            <span id="modal-scan-stage" class="mono">RECON</span>
+            <span id="modal-scan-status" class="status-pill is-running">RUNNING</span>
+          </div>
+          <div id="modal-stage-track" class="modal-stage-track"></div>
+          <div class="progress-track progress-track-lg"><div id="modal-scan-progress-bar" class="progress-fill"></div></div>
+          <p id="modal-scan-message" class="scan-live-message">Preparing passive discovery…</p>
+        </div>
+
+        <div class="modal-footer">
+          <button id="new-scan-cancel" class="btn btn-ghost" type="button" data-modal-close="new-scan-modal">CANCEL</button>
+          <button id="new-scan-submit" class="btn btn-accent" type="submit">
+            <i data-lucide="radar" aria-hidden="true"></i>
+            START SCAN
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="command-palette" class="command-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="command-title">
+    <div class="command-dialog">
+      <h2 id="command-title" class="visually-hidden">Command palette</h2>
+      <div class="command-input-row">
+        <i data-lucide="search" class="command-search-icon" aria-hidden="true"></i>
+        <input id="command-input" class="command-input" type="text" placeholder="SEARCH DOMAINS, IPs, CVE, CPE OR RUN A COMMAND…" autocomplete="off" spellcheck="false" aria-label="Command palette search" />
+        <kbd class="keycap">ESC</kbd>
+      </div>
+      <div id="command-scope" class="command-scope">
+        <span class="command-scope-label">SCOPE</span>
+        <button class="scope-chip is-active" type="button" data-command-scope="all">EVERYTHING</button>
+        <button class="scope-chip" type="button" data-command-scope="scans">SCANS</button>
+        <button class="scope-chip" type="button" data-command-scope="assets">ASSETS</button>
+        <button class="scope-chip" type="button" data-command-scope="cve">CVE</button>
+      </div>
+      <div id="command-results" class="command-results" role="listbox" aria-label="Command results">
+        <div class="command-empty">
+          <span class="command-empty-icon"><i data-lucide="terminal" aria-hidden="true"></i></span>
+          <p>TYPE TO QUERY THE WORKSPACE</p>
+          <span>Try a CVE ID, hostname, product or a quick action.</span>
+        </div>
+      </div>
+      <div class="command-footer">
+        <span><kbd class="keycap">↑</kbd><kbd class="keycap">↓</kbd> NAVIGATE</span>
+        <span><kbd class="keycap">↵</kbd> OPEN</span>
+        <span><kbd class="keycap">ESC</kbd> CLOSE</span>
+        <span class="command-footer-right">DEFENSIVE WORKSPACE / <span id="command-scan-label">NO ACTIVE SCAN</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="noscript-banner">Twilight Eye dashboard requires JavaScript. The REST API remains available at <a href="/docs">/docs</a>.</div>
+  </noscript>
+
+  <script>
+    /* Shell bootstrap: the ES-module application attaches in Part 2. */
+    const shellBody = document.getElementById('app-body');
+    if (shellBody) {
+      if (window.innerWidth <= 1280) shellBody.classList.add('is-inspector-collapsed');
+      if (window.innerWidth <= 1080) shellBody.classList.add('is-vault-collapsed');
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+      }
+      const target = document.getElementById('operator-gif');
+      if (target && target.complete && target.naturalWidth === 0) {
+        target.classList.add('is-missing');
+        target.closest('.hud-stage')?.classList.add('is-missing');
+      }
+      const boot = document.getElementById('boot-screen');
+      const body = document.body;
+      const reveal = () => {
+        if (boot) boot.classList.add('is-hidden');
+        body.classList.remove('is-booting');
+        body.classList.add('is-ready');
+      };
+      if (window.__TWILIGHT_BOOTED__) reveal();
+      window.setTimeout(() => {
+        if (!window.__TWILIGHT_BOOTED__) reveal();
+      }, 700);
+    });
+  </script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
