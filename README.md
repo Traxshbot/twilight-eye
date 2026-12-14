@@ -7,7 +7,6 @@
 <p align="center"><strong>Personal EASM · CVE Intelligence · Asset Graph · AI Triage</strong></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/STATUS-TWILIGHT-E91E63?style=for-the-badge&labelColor=141414" alt="Status: TWILIGHT" />
   <img src="https://img.shields.io/badge/release-v1.0.0-E91E63?style=for-the-badge&labelColor=141414" alt="Release v1.0.0" />
   <a href="https://github.com/Traxshbot/twilight-eye/actions/workflows/ci.yml"><img src="https://github.com/Traxshbot/twilight-eye/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Python-3.11%2B-141414?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+" />
