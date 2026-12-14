@@ -37,6 +37,7 @@ reports/
 graph.json
 graph.graphml
 *.png
+!docs/logo/*.png
 
 # OS / editors
 .DS_Store

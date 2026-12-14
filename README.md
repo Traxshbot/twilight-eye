@@ -1,4 +1,17 @@
-# 🌘 Twilight Eye — Personal EASM Platform
+<p align="center">
+  <img src="docs/logo/twilight-eye.png" width="132" height="132" alt="Twilight Eye logo" />
+</p>
+
+<h1 align="center">TWILIGHT EYE</h1>
+
+<p align="center"><strong>Personal EASM · CVE Intelligence · Asset Graph · AI Triage</strong></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/release-v1.0.0-E91E63?style=for-the-badge&labelColor=141414" alt="Release v1.0.0" />
+  <a href="https://github.com/Traxshbot/twilight-eye/actions/workflows/ci.yml"><img src="https://github.com/Traxshbot/twilight-eye/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-141414?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/License-MIT-E91E63?style=for-the-badge&labelColor=141414" alt="MIT License" />
+</p>
 
 Модульная система **киберразведки и аудита внешнего периметра** (External Attack Surface
 Management) для персонального/командного использования: инвентаризация внешних активов,
@@ -9,6 +22,16 @@ Management) для персонального/командного исполь�
 > ресурсов и легитимного OSINT. Все проверки неинвазивные (пассивный сбор + GET-запросы
 > с rate limiting). Использование против активов, которыми вы не владеете или на которые
 > не имеете письменного разрешения, запрещено.
+
+---
+
+## Скриншоты
+
+| Telemetry Deck | CVE Global |
+|---|---|
+| ![Twilight Eye — Telemetry Deck](docs/screenshots/telemetry.jpg) | ![Twilight Eye — CVE Global](docs/screenshots/cve-global.jpg) |
+| **Граф зависимостей и AI-прогноз** | **AI-чат и фильтр периметра** |
+| ![Twilight Eye — Dependency Graph & AI Forecast](docs/screenshots/dependency-forecast.jpg) | ![Twilight Eye — AI Chat & Perimeter Filter](docs/screenshots/ai-chat-filter.jpg) |
 
 ---
 
@@ -187,18 +210,19 @@ SBOM-парсеры и сканер, triage persistence/API/stats, HTML-отчё
 
 ```
 twilight/
-  core/       config, events, models, database, repository, risk, ratelimit, graph, diff, pipeline
+  core/       config, events, models, database, repository, risk, ratelimit, graph, diff, correlator, pipeline
   scanners/   crtsh (+CertSpotter), passive_osint, dns_resolver, enrichment, posture, http_probe, tls, fingerprint (→ CPE)
-  intel/      cache, nvd, osv, ghsa, kev, epss, sbom, cve_lookup (CVE Global + remediation)
-  ai/         llm (OpenAI-compat), oracle (RAG-контекст, триаж)
+  intel/      cache, nvd, osv, ghsa, kev, epss, sbom, cve_v5, circl, cve_lookup (CVE Global + remediation)
+  ai/         llm (OpenAI-compat), oracle (RAG-контекст, триаж), forecaster, chat
   reporting/  reports (Markdown/JSON/autonomous HTML)
   api/        routes (FastAPI), app (uvicorn entry)
   cli.py      typer CLI (twi)
 dashboard/    index.html
   css/        daw-theme.css (light DAW / paper / magenta)
-  js/         app.js · daw_widgets.js · graph.js · vault_inspector.js · api.js · state.js
+  js/         app.js · daw_widgets.js · graph.js · vault_inspector.js · api.js · state.js · i18n.js
   assets/     operator.gif (HUD upload target) + .gitkeep
   vendor/     local fallbacks for Cytoscape, Lucide and Marked
+docs/         logo/twilight-eye.{svg,png} · screenshots/*.jpg
 tests/        pytest + pytest-asyncio + respx
 ```
 
